@@ -1,0 +1,5 @@
+.build/
+dist/
+Signing/
+.codex/
+.DS_Store
