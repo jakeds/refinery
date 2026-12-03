@@ -107,7 +107,7 @@ struct RecentResult: Codable, Identifiable {
         if (!isPreview && !UserDefaults.standard.bool(forKey: "onboardingFinished")) ||
             ProcessInfo.processInfo.arguments.contains("--preview-onboarding") {
             onboarding = OnboardingWindow(preferences: preferences, checkShortcuts: { [weak self] in
-                if isPreview { return CGPreflightListenEventAccess() }
+                if isPreview { return true }
                 guard let self else { return false }
                 self.refreshShortcuts()
                 return self.shortcutStatus == "Ready"
@@ -219,10 +219,12 @@ struct RecentResult: Codable, Identifiable {
     }
 
     func refreshShortcuts() {
-        if hotkeys.start() { shortcutStatus = "Ready" }
-        else if !CGPreflightListenEventAccess() { shortcutStatus = "Input Monitoring needs a fresh grant or app restart" }
-        else if !AccessibilityBridge.isTrusted { shortcutStatus = "Enable Accessibility for global shortcuts" }
-        else { shortcutStatus = "Shortcut listener unavailable; quit and reopen Refinery" }
+        guard AccessibilityBridge.isTrusted else {
+            hotkeys.stop()
+            shortcutStatus = "Enable Accessibility for global shortcuts"
+            return
+        }
+        shortcutStatus = hotkeys.start() ? "Ready" : "Shortcut listener unavailable; quit and reopen Refinery"
     }
 
     private func syncHotkeys() {

@@ -10,7 +10,7 @@ Refinery is a macOS menu bar app for on-device dictation and selected-text rewri
 - In Settings → Model, choose Apple Intelligence for on-device writing without a key, or choose OpenAI or Claude, add an API key, set a monthly spend limit, and choose a model. Apple Intelligence must be available on that Mac; longer drafts may work better with a cloud model. In Settings → Writing, choose and edit a built-in style or create multiple named styles. The default length applies alongside any style. Apps can have their own style, length, and extra instructions.
 - In Settings → General, optionally mute Mac output while recording. Refinery restores the previous level when recording ends.
 
-Grant Microphone, Accessibility, and Input Monitoring in System Settings when Refinery asks for them. macOS may require a quit and relaunch after changing Input Monitoring.
+Grant Microphone and Accessibility in System Settings when Refinery asks for them. Accessibility also enables Refinery's active keyboard shortcut listener. If a previous copy of Refinery is listed but the app still shows Accessibility as unavailable, remove that old entry, add the copy you opened, then quit and reopen Refinery.
 
 ## iCloud
 

@@ -26,8 +26,14 @@ final class HotkeyService {
     private static let chordModifiers: CGEventFlags = [.maskControl, .maskAlternate, .maskShift, .maskCommand, .maskHelp]
 
     func start() -> Bool {
-        guard tap == nil else { return true }
-        logger.info("Starting event tap. Input Monitoring preflight: \(CGPreflightListenEventAccess()); Accessibility: \(AXIsProcessTrusted())")
+        if let tap {
+            if CFMachPortIsValid(tap) {
+                if !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
+                if CGEvent.tapIsEnabled(tap: tap) { return true }
+            }
+            stop()
+        }
+        logger.info("Starting active event tap. Accessibility: \(AXIsProcessTrusted())")
         let observed: [CGEventType] = [.keyDown, .keyUp, .flagsChanged, .leftMouseDown,
                                        .rightMouseDown, .otherMouseDown, .scrollWheel,
                                        .tapDisabledByTimeout, .tapDisabledByUserInput]
@@ -47,6 +53,11 @@ final class HotkeyService {
         source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, newTap, 0)
         if let source { CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes) }
         CGEvent.tapEnable(tap: newTap, enable: true)
+        guard CFMachPortIsValid(newTap), CGEvent.tapIsEnabled(tap: newTap) else {
+            logger.error("Event tap was created but did not enable")
+            stop()
+            return false
+        }
         logger.info("Event tap active")
         return true
     }

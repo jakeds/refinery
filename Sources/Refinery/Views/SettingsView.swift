@@ -5,6 +5,7 @@ import CoreGraphics
 import Speech
 import Carbon
 import ServiceManagement
+import Combine
 
 private enum SettingsPage: String, CaseIterable, Identifiable {
     case general, recording, shortcuts, model, writing, apps, permissions, history
@@ -35,7 +36,6 @@ struct SettingsView: View {
     @State private var preparingAssets = false
     @State private var microphoneStatus = "Checking…"
     @State private var accessibilityStatus = "Checking…"
-    @State private var inputStatus = "Checking…"
     @State private var screenStatus = "Checking…"
     @State private var microphones: [AudioInputDevice] = []
     @StateObject private var meter = MicrophoneMeter()
@@ -86,6 +86,14 @@ struct SettingsView: View {
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshPermissions()
             state.refreshShortcuts()
+        }
+        .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
+            guard selectedPage == .permissions else { return }
+            let wasTrusted = accessibilityStatus == "Allowed"
+            refreshSystemPermissions()
+            if accessibilityStatus == "Allowed" && (!wasTrusted || state.shortcutStatus != "Ready") {
+                state.refreshShortcuts()
+            }
         }
     }
 
@@ -311,22 +319,25 @@ struct SettingsView: View {
                     openPrivacy("Accessibility")
                     refreshPermissions()
                 }
-                SettingsStatusRow("Input Monitoring", icon: "keyboard", status: inputStatus,
-                                  action: inputStatus == "Allowed" ? nil : "Settings") {
-                    _ = CGRequestListenEventAccess()
-                    openPrivacy("ListenEvent")
-                    refreshPermissions()
-                }
-                if accessibilityStatus == "Allowed" && inputStatus == "Allowed" && state.shortcutStatus != "Ready" {
-                    SettingsStatusRow("Global shortcuts", icon: "keyboard.badge.ellipsis",
-                                      status: "Listener unavailable", action: "Retry") {
+                SettingsStatusRow("Global shortcuts", icon: "keyboard.badge.ellipsis",
+                                  status: accessibilityStatus != "Allowed" ? "Waiting for Accessibility"
+                                      : state.shortcutStatus == "Ready" ? "Ready" : "Listener unavailable",
+                                  action: accessibilityStatus == "Allowed" && state.shortcutStatus != "Ready" ? "Retry" : nil) {
                         state.refreshShortcuts()
-                    }
                 }
             } header: {
                 Text("Text and shortcuts")
             } footer: {
-                Text("Audio and screen images stay on this Mac. When you use screen context, recognized text and app details go to your writing provider. Accessibility handles selected text. Input Monitoring enables global shortcuts.")
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Accessibility enables selected text and global shortcuts. Audio and screen images stay on this Mac; recognized screen text and app details go to your writing provider only when screen context is on.")
+                    if accessibilityStatus != "Allowed" {
+                        Text("Already enabled? Remove the old Refinery entry in System Settings, add the copy you opened, then quit and reopen Refinery.")
+                        Button("Show this copy in Finder") {
+                            NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                        }
+                        .buttonStyle(.link)
+                    }
+                }
             }
         }
         .modifier(SettingsFormSurface())
@@ -344,6 +355,11 @@ struct SettingsView: View {
     }
 
     private func refreshPermissions() {
+        refreshSystemPermissions()
+        Task { assetStatus = await SpeechService.assetStatus(localeIdentifier: preferences.localeIdentifier) }
+    }
+
+    private func refreshSystemPermissions() {
         switch AVCaptureDevice.authorizationStatus(for: .audio) {
         case .authorized: microphoneStatus = "Allowed"
         case .denied, .restricted: microphoneStatus = "Denied"
@@ -351,9 +367,7 @@ struct SettingsView: View {
         @unknown default: microphoneStatus = "Unknown"
         }
         accessibilityStatus = AccessibilityBridge.isTrusted ? "Allowed" : "Not allowed"
-        inputStatus = CGPreflightListenEventAccess() ? "Allowed" : "Not allowed"
         screenStatus = CGPreflightScreenCaptureAccess() ? "Allowed" : "Not allowed"
-        Task { assetStatus = await SpeechService.assetStatus(localeIdentifier: preferences.localeIdentifier) }
     }
 
     private func openPrivacy(_ pane: String) {

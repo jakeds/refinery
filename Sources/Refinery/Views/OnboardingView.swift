@@ -1,6 +1,6 @@
 import SwiftUI
 import ApplicationServices
-import CoreGraphics
+import Combine
 import AVFoundation
 
 struct OnboardingView: View {
@@ -45,8 +45,10 @@ struct OnboardingView: View {
             return provider == .apple
                 ? "Enable Apple Intelligence, or choose a service with an API key."
                 : "Save an API key, or choose Apple Intelligence."
-        case 3 where !accessibilityReady || !shortcutsReady:
-            return "Return here after allowing access. Reopen Refinery if it still says Needed."
+        case 3 where !accessibilityReady:
+            return "Already enabled? Check that macOS lists the copy you opened, then quit and reopen Refinery."
+        case 3 where !shortcutsReady:
+            return "Quit and reopen Refinery, then retry the shortcut check."
         case 4 where !canContinue: return "Complete the missing setup before finishing."
         default: return nil
         }
@@ -120,6 +122,9 @@ struct OnboardingView: View {
         .onChange(of: provider) { _, _ in keyDraft = ""; refreshKey(); status = "" }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             refreshPermissions()
+        }
+        .onReceive(Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()) { _ in
+            if step == 3 { refreshPermissions() }
         }
         .sheet(isPresented: $showingPromptGuide) { WritingPromptGuideView() }
     }
@@ -228,14 +233,21 @@ struct OnboardingView: View {
                         AccessibilityBridge.requestAccess()
                         openPrivacy("Accessibility")
                     }
-                    SettingsStatusRow("Input Monitoring", icon: "keyboard",
-                                      status: shortcutsReady ? "Allowed" : "Needed",
-                                      action: shortcutsReady ? nil : "Settings", showsIcon: false) {
-                        _ = CGRequestListenEventAccess()
-                        openPrivacy("ListenEvent")
+                    SettingsStatusRow("Global shortcuts", icon: "keyboard",
+                                      status: !accessibilityReady ? "Waiting for Accessibility" : shortcutsReady ? "Ready" : "Unavailable",
+                                      action: accessibilityReady && !shortcutsReady ? "Retry" : nil, showsIcon: false) {
+                        refreshPermissions()
                     }
                 } footer: {
-                    Text("Accessibility inserts text. Input Monitoring enables Fn and other shortcuts.")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Accessibility lets Refinery insert text and use Fn and other shortcuts.")
+                        if !accessibilityReady {
+                            Button("Show this copy in Finder") {
+                                NSWorkspace.shared.activateFileViewerSelecting([Bundle.main.bundleURL])
+                            }
+                            .buttonStyle(.link)
+                        }
+                    }
                 }
             default:
                 Section {
@@ -275,7 +287,7 @@ struct OnboardingView: View {
         microphoneReady = SpeechService.microphoneAuthorized()
         microphoneDenied = AVCaptureDevice.authorizationStatus(for: .audio) == .denied
         accessibilityReady = AccessibilityBridge.isTrusted
-        shortcutsReady = checkShortcuts()
+        shortcutsReady = accessibilityReady && checkShortcuts()
     }
 
     private func refreshKey() {

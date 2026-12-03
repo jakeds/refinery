@@ -44,8 +44,8 @@ cat > "$APP_CONTENTS/Info.plist" <<PLIST
   <key>CFBundleIdentifier</key><string>$BUNDLE_ID</string>
   <key>CFBundleName</key><string>$DISPLAY_NAME</string>
   <key>CFBundleDisplayName</key><string>$DISPLAY_NAME</string>
-  <key>CFBundleShortVersionString</key><string>0.3.53</string>
-  <key>CFBundleVersion</key><string>62</string>
+  <key>CFBundleShortVersionString</key><string>0.3.55</string>
+  <key>CFBundleVersion</key><string>65</string>
   <key>CFBundleIconFile</key><string>Refinery</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>LSMinimumSystemVersion</key><string>26.0</string>
