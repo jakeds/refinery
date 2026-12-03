@@ -22,7 +22,7 @@ API keys are read from Keychain at runtime. They are not part of this source rep
 
 ## Install on another Mac
 
-Use the latest **notarized** ZIP from [Refinery releases](https://github.com/jakeds/refinery-updates/releases/latest), unzip it, and drag `Refinery.app` to Applications. Open it once and grant the permissions above. This build is for Apple silicon Macs running macOS 26 or newer, including macOS 27. Sending a raw development build or an unnotarized copy will trigger Gatekeeper or signing problems.
+Use the latest **notarized** ZIP from [Refinery releases](https://github.com/jakeds/refinery/releases/latest), unzip it, and drag `Refinery.app` to Applications. Open it once and grant the permissions above. This build is for Apple silicon Macs running macOS 26 or newer, including macOS 27. Sending a raw development build or an unnotarized copy will trigger Gatekeeper or signing problems.
 
 ## Build from source
 
